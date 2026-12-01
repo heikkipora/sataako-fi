@@ -1,6 +1,6 @@
 import {describe, it} from 'node:test'
 import assert from 'node:assert/strict'
-import {generateRadarFrameTimestamps, wmsRequestForRadar} from '../src/fmi-radar-frames.ts'
+import {generateRadarFrameTimestamps, wmsRequestForRadar, wmsRequestForRadarCoverage} from '../src/fmi-radar-frames.ts'
 
 describe('FMI rain radar wms request generator', () => {
   it('Should generate a set of frame timestamps in five-minute intervals', () => {
@@ -26,12 +26,27 @@ describe('FMI rain radar wms request generator', () => {
         version: '1.1.1',
         request: 'GetMap',
         format: 'image/png',
-        bbox: '1137189.3964862407,7709459.565190111,4160194.0259960056,11485434.685198486',
+        bbox: '1870167.4453269963,7914982.684813887,3873918.27960592,11334231.572082143',
         srs: 'EPSG:3857',
-        width: 2236,
-        height: 2793,
-        layers: 'Radar:suomi_rr_eureffin',
+        width: 1482,
+        height: 2529,
+        layers: 'Radar:radar_finland_cappi_rate',
+        styles: 'radar_rainrate_logaritmic',
+        transparent: true,
         time: '2020-07-17T16:20:00.000Z'
+      }
+    })
+  })
+
+  it('Should generate matching wms request config for the radar coverage of a frame', () => {
+    const radarConfig = wmsRequestForRadar('2020-07-17T16:20:00.000Z')
+    const coverageConfig = wmsRequestForRadarCoverage('2020-07-17T16:20:00.000Z')
+    assert.deepStrictEqual(coverageConfig, {
+      ...radarConfig,
+      params: {
+        ...radarConfig.params,
+        styles: 'radar_acrr_1-24h_nodata_fi',
+        transparent: false
       }
     })
   })

@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import {fetchLightnings} from './fmi-lightnings.ts'
 import {fetchPostProcessedRadarFrame} from './fmi-radar-images.ts'
-import {generateRadarFrameTimestamps, wmsRequestForRadar} from './fmi-radar-frames.ts'
+import {generateRadarFrameTimestamps, wmsRequestForRadar, wmsRequestForRadarCoverage} from './fmi-radar-frames.ts'
 import type {FrameResponse, ImageCacheItem, LightningCacheItem, RadarFrameRequest} from './types.ts'
 
 let IMAGE_CACHE: ImageCacheItem[] = []
@@ -57,6 +57,7 @@ function requestConfigsForNonCachedFrames(timestamps: string[]): RadarFrameReque
     .filter(timestampNotInCache)
     .map(timestamp => ({
       requestConfig: wmsRequestForRadar(timestamp),
+      coverageRequestConfig: wmsRequestForRadarCoverage(timestamp),
       timestamp
     }))
 }
@@ -66,9 +67,9 @@ function timestampNotInCache(timestamp: string): boolean {
 }
 
 async function fetchAndCacheImages(requestConfigs: RadarFrameRequest[]): Promise<void> {
-  for (const {requestConfig, timestamp} of requestConfigs) {
+  for (const {requestConfig, coverageRequestConfig, timestamp} of requestConfigs) {
     try {
-      const isEmpty = await fetchPostProcessedRadarFrame(requestConfig, path.join(CACHE_FOLDER, timestamp))
+      const isEmpty = await fetchPostProcessedRadarFrame(requestConfig, coverageRequestConfig, path.join(CACHE_FOLDER, timestamp))
       console.log(new Date(), 'Fetched', timestamp, isEmpty ? ', was empty' : ', cached it')
       if (!isEmpty) {
         IMAGE_CACHE.push({timestamp})

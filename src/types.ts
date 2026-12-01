@@ -10,6 +10,8 @@ export interface WMSRequestParams {
   width: number
   height: number
   layers: string
+  styles: string
+  transparent: boolean
   time: string
 }
 
@@ -42,5 +44,6 @@ export interface Lightning {
 
 export interface RadarFrameRequest {
   requestConfig: WMSRequestConfig
+  coverageRequestConfig: WMSRequestConfig
   timestamp: string
 }
