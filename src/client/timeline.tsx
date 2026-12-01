@@ -9,11 +9,12 @@ export function Timeline({currentTimestamp, running, timestamps, onResume, onSel
 
   const handleTouch = (event: React.TouchEvent) => {
     event.preventDefault()
-    if (event.touches.length === 0) {
+    const touch = event.touches.item(0)
+    if (!touch) {
       return
     }
 
-    const {clientX, clientY} = event.touches.item(0)
+    const {clientX, clientY} = touch
     const element = document.elementFromPoint(clientX, clientY)
     if (element instanceof HTMLElement) {
       const {timestamp} = element.dataset
