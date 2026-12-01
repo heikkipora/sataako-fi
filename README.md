@@ -41,13 +41,12 @@ Radar frame post-processing
 FMI provides a [WMS](https://en.wikipedia.org/wiki/Web_Map_Service) compliant HTTP API for fetching a composite radar image covering all of Finland.
 To be able to use those images on top of the map the following steps are taken:
 
-* request a PNG image in [EPSG:3067 projection](http://spatialreference.org/ref/epsg/3067/) which is native for FMI's radar images
-* decode PNG into raw 32bit pixel data
-* change the solid white background (0xffffff) and gray outside-range area (0xf7f7f7) to fully transparent
-* detect the boundary between the outside-range area and the radar coverage, and draw a blue edge line
+* request a PNG image of the rain rate (`Radar:radar_finland_cappi_rate` layer) with a transparent background in Web Mercator projection (EPSG:3857)
+* request a second PNG image of the same layer with a style that paints the areas without radar measurements gray
+* detect the boundary between the gray outside-range area and the radar coverage, and draw a blue edge line on top of the rain rate image
 * encode as WebP maintaining transparency
 
-MapLibre GL JS reprojects those images on the fly from EPSG:3067 to the map's Web Mercator projection using precomputed corner coordinates.
+MapLibre GL JS places those images on the map using the corner coordinates of the requested extent.
 
 ## Contributors
 

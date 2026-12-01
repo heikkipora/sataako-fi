@@ -6,12 +6,12 @@ import type {Frame, MapSettings} from './types'
 const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron'
 const STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark'
 
-// Radar image extent in [lng, lat] — axis-aligned rectangle matching EPSG:3857 WMS request
+// Radar image extent in [lng, lat] — axis-aligned rectangle matching GEO_EXTENT of the EPSG:3857 WMS request (src/fmi-radar-frames.ts)
 const IMAGE_COORDINATES: [[number, number], [number, number], [number, number], [number, number]] = [
-  [10.215546158022443, 71.24172567165043],  // top-left
-  [37.371658784549375, 71.24172567165043],  // top-right
-  [37.371658784549375, 56.751319918431086], // bottom-right
-  [10.215546158022443, 56.751319918431086]  // bottom-left
+  [16.8, 70.8],  // top-left
+  [34.8, 70.8],  // top-right
+  [34.8, 57.75], // bottom-right
+  [16.8, 57.75]  // bottom-left
 ]
 
 // MapLibre v6 ships its web worker as a separate ES module; it is bundled by webpack as its own entry

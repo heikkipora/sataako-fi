@@ -6,7 +6,8 @@ describe('Radar image and lightning cache', () => {
   before(initializeCache)
 
   it('Should populate cache with latest radar images and lightning locations', {timeout: 30000}, async() => {
-    await refreshCache(4, 120, true)
+    // The latest two five-minute timestamps may not have radar data available yet
+    await refreshCache(5, 120, true)
 
     const frames = framesList(3, 'http://localhost/')
     assert.equal(frames.length, 3)
@@ -18,7 +19,7 @@ describe('Radar image and lightning cache', () => {
   })
 
   it('Should resolve cached files only', async() => {
-    await refreshCache(2, 120, true)
+    await refreshCache(3, 120, true)
 
     const nonExistent = imageFileForTimestamp(new Date().toISOString())
     assert.equal(nonExistent, null)
