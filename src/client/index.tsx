@@ -2,12 +2,12 @@ import axios from 'axios'
 import classNames from 'classnames'
 import type {Map as MapLibreMap} from 'maplibre-gl'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
-import {collapsedInitial, darkModeInitial, mapSettings, overrideParams, storeCollapsed, storeDarkMode, storeMapSettings} from './settings'
-import {createMap, panTo, setMapStyle, showRadarFrame} from './map'
+import {collapsedInitial, darkModeInitial, mapSettings, overrideParams, storeCollapsed, storeDarkMode, storeMapSettings, storeWind, windInitial} from './settings'
+import {createMap, panTo, setMapStyle, setWindEnabled, showRadarFrame, showWind} from './map'
 import {createRoot} from 'react-dom/client'
 import {InfoPanel} from './info-panel'
 import {Timeline} from './timeline'
-import type {Frame} from './types'
+import type {Frame, WindFrame} from './types'
 
 const FRAME_DELAY_MS = 500
 const FRAME_LIST_RELOAD_MS = 30 * 1000
@@ -21,15 +21,22 @@ function SataakoApp() {
   const [currentTimestamp, setCurrentTimestamp] = useState<string|null>(null)
   const [frames, setFrames] = useState<Frame[]>([])
   const [running, setRunning] = useState<boolean>(true)
+  const [windEnabled, setWindOn] = useState<boolean>(windInitial)
+  const [windFrames, setWindFrames] = useState<WindFrame[]>([])
 
   const onDarkModeToggle = useCallback(() => setDarkMode(d => !d), [])
+  const onWindToggle = useCallback(() => setWindOn(w => !w), [])
 
   useEffect(() => storeCollapsed(collapsed), [collapsed])
   useEffect(() => storeDarkMode(darkMode), [darkMode])
+  useEffect(() => {
+    storeWind(windEnabled)
+    setWindEnabled(windEnabled)
+  }, [windEnabled])
 
   useEffect(() => {
     if (!mapRef.current) return
-    const map = createMap('map', mapSettings, darkModeInitial, onDarkModeToggle)
+    const map = createMap('map', mapSettings, darkModeInitial, onDarkModeToggle, windInitial, onWindToggle)
     mapInstanceRef.current = map
 
     map.on('moveend', () => storeMapSettings(map.getCenter(), map.getZoom()))
@@ -39,7 +46,7 @@ function SataakoApp() {
     }
 
     return () => { map.remove() }
-  }, [onDarkModeToggle])
+  }, [onDarkModeToggle, onWindToggle])
 
   useEffect(() => {
     async function loadFramesList() {
@@ -50,6 +57,19 @@ function SataakoApp() {
     const timer = setInterval(loadFramesList, FRAME_LIST_RELOAD_MS)
     return () => clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    if (!windEnabled) {
+      return undefined
+    }
+    async function loadWindFrames() {
+      const {data}: {data: WindFrame[]} = await axios.get('/wind.json')
+      setWindFrames(data)
+    }
+    loadWindFrames()
+    const timer = setInterval(loadWindFrames, FRAME_LIST_RELOAD_MS)
+    return () => clearInterval(timer)
+  }, [windEnabled])
 
   const currentFrame = frames.find(frame => frame.timestamp === currentTimestamp)
   const frameDelay = getFrameDelay(currentFrame, frames)
@@ -70,6 +90,13 @@ function SataakoApp() {
       showRadarFrame(mapInstanceRef.current, currentFrame)
     }
   }, [currentFrame])
+
+  const currentWind = windEnabled ? windFrames.find(frame => frame.timestamp === currentTimestamp)?.wind : undefined
+  useEffect(() => {
+    if (mapInstanceRef.current) {
+      showWind(mapInstanceRef.current, currentWind ?? null)
+    }
+  }, [currentWind])
 
   useEffect(() => {
     if (darkModeInitialRef.current) {

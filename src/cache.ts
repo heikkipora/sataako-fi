@@ -1,12 +1,14 @@
 import fs from 'fs'
 import path from 'path'
 import {fetchLightnings} from './fmi-lightnings.ts'
+import {fetchWindObservations, floorToObservationInterval, windObservationsForFrame} from './fmi-wind.ts'
 import {fetchPostProcessedRadarFrame} from './fmi-radar-images.ts'
 import {generateRadarFrameTimestamps, wmsRequestForRadar, wmsRequestForRadarCoverage} from './fmi-radar-frames.ts'
-import type {FrameResponse, ImageCacheItem, LightningCacheItem, RadarFrameRequest} from './types.ts'
+import type {FrameResponse, ImageCacheItem, LightningCacheItem, RadarFrameRequest, WindCacheItem, WindFrameResponse} from './types.ts'
 
 let IMAGE_CACHE: ImageCacheItem[] = []
 const LIGHTNING_CACHE: LightningCacheItem[] = []
+let WIND_CACHE: WindCacheItem[] = []
 const USE_LOCAL_LIGHTNING_DATA = process.env.NODE_ENV === 'local'
 const CACHE_FOLDER = process.env.NODE_ENV === 'production' ? '/var/run/sataako' : '/tmp/sataako-cache'
 
@@ -19,6 +21,7 @@ export async function initializeCache(): Promise<void> {
 export async function refreshCache(framesToKeep: number, refreshIntervalSeconds: number, once: boolean = false): Promise<void> {
   await refreshRadarCache()
   await refreshLightningCache(getFrameTimestampsAsDates())
+  await refreshWindCache(getFrameTimestampsAsDates())
 
   if (!once) {
     setTimeout(() => refreshCache(framesToKeep, refreshIntervalSeconds), refreshIntervalSeconds * 1000)
@@ -48,6 +51,27 @@ export async function refreshCache(framesToKeep: number, refreshIntervalSeconds:
       LIGHTNING_CACHE.splice(0, cacheSize)
     } catch (err) {
       console.error(`Failed to fetch lightning list from FMI API: ${(err as Error).message}`)
+    }
+  }
+
+  async function refreshWindCache(frameTimestamps: Date[]): Promise<void> {
+    if (frameTimestamps.length === 0) {
+      return
+    }
+    try {
+      const firstFrame = frameTimestamps[0]
+      const lastFrame = frameTimestamps[frameTimestamps.length - 1]
+      // Only the newest cached observations are fetched again, to pick up stations that reported late
+      const newestCached = WIND_CACHE.length > 0 ? new Date(WIND_CACHE[WIND_CACHE.length - 1].time) : firstFrame
+      const starttime = newestCached > firstFrame ? newestCached : firstFrame
+      const fetched = await fetchWindObservations(starttime, lastFrame)
+      const oldestToKeep = floorToObservationInterval(firstFrame).getTime()
+      WIND_CACHE = WIND_CACHE
+        .filter(item => item.time >= oldestToKeep && fetched.every(({time}) => time !== item.time))
+        .concat(fetched)
+        .sort((a, b) => a.time - b.time)
+    } catch (err) {
+      console.error(`Failed to fetch wind observations from FMI API: ${(err as Error).message}`)
     }
   }
 }
@@ -111,6 +135,16 @@ export function framesList(maxFrames: number, publicFramesRootUrl: string): Fram
       image: publicFramesRootUrl + timestamp,
       lightnings: coordinatesForLightnings(timestamp),
       timestamp
+    }))
+    .sort(compareTimestamp)
+  return frames.slice(Math.max(frames.length - maxFrames, 0))
+}
+
+export function windFramesList(maxFrames: number): WindFrameResponse[] {
+  const frames = IMAGE_CACHE
+    .map(({timestamp}) => ({
+      timestamp,
+      wind: windObservationsForFrame(WIND_CACHE, new Date(timestamp))
     }))
     .sort(compareTimestamp)
   return frames.slice(Math.max(frames.length - maxFrames, 0))

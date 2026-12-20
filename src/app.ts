@@ -2,7 +2,7 @@ import compression from 'compression'
 import express from 'express'
 import fs from 'fs'
 import http from 'http'
-import {framesList, imageFileForTimestamp, initializeCache, refreshCache} from './cache.ts'
+import {framesList, imageFileForTimestamp, initializeCache, refreshCache, windFramesList} from './cache.ts'
 import {getStats, statsMiddleware} from './dashboard.ts'
 import {statsPageHtml} from './dashboard-page.ts'
 
@@ -60,6 +60,11 @@ app.get('/frames.json', (req, res) => {
   const publicRootUrl = `${req.protocol}://${req.hostname}${PUBLIC_URL_PORT}/frame/`
   res.set('Cache-Control', 'public, max-age=60');
   res.json(framesList(MAX_FRAMES, publicRootUrl))
+})
+
+app.get('/wind.json', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json(windFramesList(MAX_FRAMES))
 })
 
 await initializeCache()

@@ -47,3 +47,16 @@ export interface RadarFrameRequest {
   coverageRequestConfig: WMSRequestConfig
   timestamp: string
 }
+
+// [longitude, latitude, wind speed (m/s), direction the wind blows from (degrees clockwise from north)]
+export type WindObservation = [number, number, number, number]
+
+export interface WindCacheItem {
+  time: number
+  observations: WindObservation[]
+}
+
+export interface WindFrameResponse {
+  timestamp: string
+  wind: WindObservation[]
+}

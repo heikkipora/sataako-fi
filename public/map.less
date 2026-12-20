@@ -7,10 +7,23 @@
   right: 0;
 }
 
-button.dark-mode-ctrl {
+button.dark-mode-ctrl, button.wind-ctrl {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+button.wind-ctrl {
+  color: #333;
+}
+
+button.wind-ctrl--enabled {
+  color: #fff;
+  background-color: @brand-color;
+
+  &:hover {
+    background-color: @brand-color-darker;
+  }
 }
 
 .rain-tooltip {
