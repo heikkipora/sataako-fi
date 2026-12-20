@@ -1,6 +1,8 @@
 import {Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl} from 'maplibre-gl'
 import type {GeoJSONSource, ImageSource} from 'maplibre-gl'
 import {DarkModeControl} from './dark-mode-control'
+import {addRainTooltip} from './rain-tooltip'
+import type {RainTooltip} from './rain-tooltip'
 import type {Frame, MapSettings} from './types'
 
 const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron'
@@ -13,6 +15,12 @@ const IMAGE_COORDINATES: [[number, number], [number, number], [number, number], 
   [34.8, 57.75], // bottom-right
   [16.8, 57.75]  // bottom-left
 ]
+const IMAGE_EXTENT = {
+  minLng: IMAGE_COORDINATES[3][0],
+  minLat: IMAGE_COORDINATES[3][1],
+  maxLng: IMAGE_COORDINATES[1][0],
+  maxLat: IMAGE_COORDINATES[1][1]
+}
 
 // MapLibre v6 ships its web worker as a separate ES module; it is bundled by webpack as its own entry
 setWorkerUrl('/maplibre-gl-worker.js')
@@ -71,6 +79,7 @@ function addOverlayLayers(map: MapLibreMap) {
 }
 
 let darkModeControl: DarkModeControl | null = null
+let rainTooltip: RainTooltip | null = null
 
 export function createMap(container: string, settings: MapSettings, darkMode: boolean, onDarkModeToggle: () => void) {
   const map = new MapLibreMap({
@@ -90,6 +99,7 @@ export function createMap(container: string, settings: MapSettings, darkMode: bo
   darkModeControl = new DarkModeControl(darkMode, onDarkModeToggle)
   map.addControl(darkModeControl, 'top-left')
   map.touchZoomRotate.disableRotation()
+  rainTooltip = addRainTooltip(map, IMAGE_EXTENT)
 
   map.on('load', () => addOverlayLayers(map))
 
@@ -106,6 +116,7 @@ export function setMapStyle(map: MapLibreMap, darkMode: boolean) {
 export function showRadarFrame(map: MapLibreMap, {image, lightnings}: Frame) {
   lastFrameUrl = image
   lastLightnings = lightnings
+  rainTooltip?.setFrameUrl(image)
 
   const radarSource = map.getSource('radar') as ImageSource | undefined
   if (radarSource) {
