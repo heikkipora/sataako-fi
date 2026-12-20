@@ -4,6 +4,8 @@ export const collapsedInitial = (overrideParams.collapsed || localStorage.getIte
 
 export const darkModeInitial = (overrideParams.darkmode || localStorage.getItem('sataako-fi-dark-mode')) === 'true'
 
+export const windInitial = (overrideParams.wind || localStorage.getItem('sataako-fi-wind')) === 'true'
+
 function readCoordinate(override: string | undefined, key: string): number | undefined {
   const value = Number(override || localStorage.getItem(key))
   if (!value || Math.abs(value) > 180) return undefined
@@ -30,13 +32,18 @@ export function storeDarkMode(dark: boolean) {
   localStorage.setItem('sataako-fi-dark-mode', String(dark))
 }
 
-function parseQueryString(): {collapsed?: string, lng?: string, lat?: string, zoom?: string, darkmode?: string} {
+export function storeWind(wind: boolean) {
+  localStorage.setItem('sataako-fi-wind', String(wind))
+}
+
+function parseQueryString(): {collapsed?: string, lng?: string, lat?: string, zoom?: string, darkmode?: string, wind?: string} {
   const params = new URLSearchParams(document.location.search)
   return {
     collapsed: params.get('collapsed') ?? undefined,
     lng: params.get('lng') ?? params.get('x') ?? undefined,
     lat: params.get('lat') ?? params.get('y') ?? undefined,
     zoom: params.get('zoom') ?? undefined,
-    darkmode: params.get('darkmode') ?? undefined
+    darkmode: params.get('darkmode') ?? undefined,
+    wind: params.get('wind') ?? undefined
   }
 }
